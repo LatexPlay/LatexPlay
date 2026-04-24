@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LatexPlay — Музыка без границ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;600;700&family=Neue+Haas+Grotesk+Display+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #000;
+    --bg2: #0a0a0a;
+    --surface: rgba(255,255,255,0.04);
+    --surface2: rgba(255,255,255,0.08);
+    --border: rgba(255,255,255,0.08);
+    --text: #f5f5f7;
+    --text2: rgba(245,245,247,0.6);
+    --accent: #fa2d48;
+    --accent2: #ff6b35;
+    --glow: rgba(250,45,72,0.3);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, 'SF Pro Display', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    width: 20px; height: 20px;
+    border: 1.5px solid var(--accent);
+    border-radius: 50%;
+    position: fixed; pointer-events: none; z-index: 9999;
+    transition: transform 0.15s ease, width 0.2s, height 0.2s, background 0.2s;
+    transform: translate(-50%, -50%);
+  }
+  .cursor.grow { width: 44px; height: 44px; background: rgba(250,45,72,0.15); }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 1; opacity: 0.4;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 20px 48px;
+    display: flex; align-items: center; justify-content: space-between;
+    backdrop-filter: blur(20px);
+    background: rgba(0,0,0,0.7);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 20px; font-weight: 700; letter-spacing: -0.5px;
+  }
+
+  .nav-logo svg { filter: drop-shadow(0 0 8px var(--accent)); }
+
+  .nav-links { display: flex; gap: 32px; }
+  .nav-links a {
+    color: var(--text2); text-decoration: none; font-size: 14px;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+
+  .nav-cta {
+    background: var(--accent);
+    color: white; border: none; padding: 10px 24px;
+    border-radius: 100px; font-size: 14px; font-weight: 600;
+    cursor: none; text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+    display: inline-block;
+  }
+  .nav-cta:hover { transform: scale(1.04); box-shadow: 0 0 20px var(--glow); }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 120px 48px 80px;
+    position: relative; overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute; inset: 0; z-index: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 30%, rgba(250,45,72,0.12) 0%, transparent 70%),
+                radial-gradient(ellipse 60% 40% at 80% 70%, rgba(255,107,53,0.08) 0%, transparent 60%);
+  }
+
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 100px; padding: 6px 16px 6px 6px;
+    font-size: 12px; color: var(--text2); margin-bottom: 32px;
+    position: relative; z-index: 2;
+    animation: fadeUp 0.8s ease both;
+  }
+
+  .hero-badge-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s ease infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.4)} }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+  .hero h1 {
+    font-size: clamp(56px, 9vw, 112px);
+    font-weight: 700;
+    letter-spacing: -3px;
+    line-height: 0.95;
+    position: relative; z-index: 2;
+    animation: fadeUp 0.8s 0.1s ease both;
+  }
+
+  .hero h1 span {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-size: clamp(16px, 2vw, 20px);
+    color: var(--text2); max-width: 520px; margin: 24px auto 48px;
+    line-height: 1.6; position: relative; z-index: 2;
+    animation: fadeUp 0.8s 0.2s ease both;
+  }
+
+  .hero-ctas {
+    display: flex; gap: 16px; position: relative; z-index: 2;
+    animation: fadeUp 0.8s 0.3s ease both;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white; padding: 16px 36px; border-radius: 100px;
+    font-size: 16px; font-weight: 600; text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary:hover { transform: scale(1.04); box-shadow: 0 0 30px var(--glow); }
+
+  .btn-secondary {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text); padding: 16px 36px; border-radius: 100px;
+    font-size: 16px; font-weight: 500; text-decoration: none;
+    transition: background 0.2s, transform 0.2s;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-secondary:hover { background: var(--surface2); transform: scale(1.02); }
+
+  /* Floating waveform */
+  .hero-visual {
+    position: relative; z-index: 2; margin-top: 80px;
+    animation: fadeUp 0.8s 0.5s ease both;
+    width: 100%; max-width: 800px;
+  }
+
+  /* FEATURES */
+  .features {
+    padding: 120px 48px;
+    max-width: 1200px; margin: 0 auto;
+  }
+
+  .section-tag {
+    font-size: 12px; font-weight: 600; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--accent);
+    margin-bottom: 16px;
+  }
+
+  .section-title {
+    font-size: clamp(36px, 5vw, 56px);
+    font-weight: 700; letter-spacing: -2px; line-height: 1.05;
+    margin-bottom: 64px;
+  }
+
+  .features-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px;
+  }
+
+  .feature-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 40px 32px;
+    transition: background 0.3s, transform 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .feature-card:first-child { border-radius: 24px 0 0 24px; }
+  .feature-card:last-child { border-radius: 0 24px 24px 0; }
+  .feature-card:hover { background: var(--surface2); transform: translateY(-4px); }
+
+  .feature-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .feature-card:hover::before { opacity: 1; }
+
+  .feature-icon {
+    width: 48px; height: 48px; margin-bottom: 24px;
+  }
+
+  .feature-title { font-size: 20px; font-weight: 600; margin-bottom: 12px; }
+  .feature-desc { font-size: 15px; color: var(--text2); line-height: 1.6; }
+
+  /* HOW IT WORKS */
+  .how-it-works {
+    padding: 120px 48px;
+    background: radial-gradient(ellipse 70% 50% at 50% 100%, rgba(250,45,72,0.06) 0%, transparent 70%);
+  }
+
+  .how-inner { max-width: 1200px; margin: 0 auto; }
+
+  .steps {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px;
+    margin-top: 64px;
+  }
+
+  .step {
+    position: relative; text-align: center;
+  }
+
+  .step::after {
+    content: '';
+    position: absolute; top: 32px; right: -16px;
+    width: 32px; height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+  .step:last-child::after { display: none; }
+
+  .step-num {
+    width: 64px; height: 64px; border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 700; color: var(--accent);
+    margin: 0 auto 24px;
+  }
+
+  .step-title { font-size: 17px; font-weight: 600; margin-bottom: 8px; }
+  .step-desc { font-size: 14px; color: var(--text2); line-height: 1.6; }
+
+  /* CTA SECTION */
+  .cta-section {
+    padding: 120px 48px;
+    text-align: center;
+  }
+
+  .cta-inner {
+    max-width: 800px; margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 32px; padding: 80px 48px;
+    position: relative; overflow: hidden;
+  }
+
+  .cta-inner::before {
+    content: '';
+    position: absolute; inset: 0; z-index: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(250,45,72,0.12) 0%, transparent 70%);
+  }
+
+  .cta-inner > * { position: relative; z-index: 1; }
+
+  .cta-title { font-size: clamp(32px, 5vw, 52px); font-weight: 700; letter-spacing: -2px; margin-bottom: 16px; }
+  .cta-sub { font-size: 18px; color: var(--text2); margin-bottom: 40px; }
+
+  /* FOOTER */
+  footer {
+    padding: 48px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    color: var(--text2); font-size: 13px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Scroll reveal */
+  .reveal { opacity: 0; transform: translateY(40px); transition: opacity 0.8s ease, transform 0.8s ease; }
+  .reveal.visible { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+
+<nav>
+  <div class="nav-logo">
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+      <circle cx="16" cy="16" r="14" stroke="#fa2d48" stroke-width="1.5"/>
+      <circle cx="16" cy="16" r="4" fill="#fa2d48"/>
+      <path d="M16 6 Q20 11 20 16 Q20 21 16 26" stroke="#fa2d48" stroke-width="1.2" fill="none" opacity="0.5"/>
+      <path d="M16 6 Q12 11 12 16 Q12 21 16 26" stroke="#fa2d48" stroke-width="1.2" fill="none" opacity="0.5"/>
+      <path d="M6 16 H10 M22 16 H26" stroke="#fa2d48" stroke-width="1.2" opacity="0.3"/>
+    </svg>
+    LatexPlay
+  </div>
+  <div class="nav-links">
+    <a href="#features">Возможности</a>
+    <a href="#how">Как работает</a>
+    <a href="https://t.me/LatexPlayBot" target="_blank">Telegram Bot</a>
+  </div>
+  <a href="app.html" class="nav-cta">Открыть приложение</a>
+</nav>
+
+<section class="hero">
+  <div class="hero-bg"></div>
+
+  <div class="hero-badge">
+    <div class="hero-badge-dot"></div>
+    Умные рекомендации • Загрузка через Telegram
+  </div>
+
+  <h1>Слушай музыку<br>на <span>своей волне</span></h1>
+  <p class="hero-sub">LatexPlay — платформа где музыка живёт в сообществе. Загружай треки через Telegram-бот, открывай новых артистов, делись вкусами.</p>
+
+  <div class="hero-ctas">
+    <a href="app.html" class="btn-primary">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>
+      Открыть плеер
+    </a>
+    <a href="https://t.me/LatexPlayBot" target="_blank" class="btn-secondary">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2L2 9.5l7.5 3L18 7l-5.5 8.5 3 7.5L21.5 2z"/></svg>
+      Telegram Bot
+    </a>
+  </div>
+
+  <div class="hero-visual">
+    <svg viewBox="0 0 800 200" xmlns="http://www.w3.org/2000/svg" style="width:100%; opacity:0.8">
+      <defs>
+        <linearGradient id="wg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fa2d48" stop-opacity="0.8"/>
+          <stop offset="100%" stop-color="#fa2d48" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <!-- Waveform bars -->
+      <g fill="url(#wg)">
+        <rect x="0" y="160" width="6" height="40" rx="3" opacity="0.4"/>
+        <rect x="10" y="140" width="6" height="60" rx="3" opacity="0.5"/>
+        <rect x="20" y="120" width="6" height="80" rx="3" opacity="0.6"/>
+        <rect x="30" y="100" width="6" height="100" rx="3" opacity="0.7"/>
+        <rect x="40" y="130" width="6" height="70" rx="3" opacity="0.5"/>
+        <rect x="50" y="150" width="6" height="50" rx="3" opacity="0.4"/>
+        <rect x="60" y="110" width="6" height="90" rx="3" opacity="0.6"/>
+        <rect x="70" y="80" width="6" height="120" rx="3" opacity="0.8"/>
+        <rect x="80" y="60" width="6" height="140" rx="3" opacity="0.9"/>
+        <rect x="90" y="40" width="6" height="160" rx="3"/>
+        <rect x="100" y="20" width="6" height="180" rx="3"/>
+        <rect x="110" y="10" width="6" height="190" rx="3"/>
+        <rect x="120" y="30" width="6" height="170" rx="3"/>
+        <rect x="130" y="50" width="6" height="150" rx="3" opacity="0.9"/>
+        <rect x="140" y="70" width="6" height="130" rx="3" opacity="0.8"/>
+        <rect x="150" y="40" width="6" height="160" rx="3" opacity="0.9"/>
+        <rect x="160" y="20" width="6" height="180" rx="3"/>
+        <rect x="170" y="10" width="6" height="190" rx="3"/>
+        <rect x="180" y="30" width="6" height="170" rx="3"/>
+        <rect x="190" y="60" width="6" height="140" rx="3" opacity="0.9"/>
+        <rect x="200" y="90" width="6" height="110" rx="3" opacity="0.7"/>
+        <rect x="210" y="50" width="6" height="150" rx="3" opacity="0.9"/>
+        <rect x="220" y="20" width="6" height="180" rx="3"/>
+        <rect x="230" y="10" width="6" height="190" rx="3"/>
+        <rect x="240" y="40" width="6" height="160" rx="3"/>
+        <rect x="250" y="70" width="6" height="130" rx="3" opacity="0.8"/>
+        <rect x="260" y="100" width="6" height="100" rx="3" opacity="0.7"/>
+        <rect x="270" y="80" width="6" height="120" rx="3" opacity="0.8"/>
+        <rect x="280" y="50" width="6" height="150" rx="3" opacity="0.9"/>
+        <rect x="290" y="20" width="6" height="180" rx="3"/>
+        <rect x="300" y="10" width="6" height="190" rx="3"/>
+        <rect x="310" y="40" width="6" height="160" rx="3"/>
+        <rect x="320" y="70" width="6" height="130" rx="3" opacity="0.8"/>
+        <!-- CENTER - active/playing -->
+        <rect x="330" y="15" width="8" height="185" rx="4" fill="#fa2d48" opacity="1"/>
+        <rect x="342" y="5" width="8" height="195" rx="4" fill="#fa2d48" opacity="1"/>
+        <rect x="354" y="20" width="8" height="180" rx="4" fill="#fa2d48" opacity="1"/>
+        <rect x="366" y="10" width="8" height="190" rx="4" fill="#ff6b35" opacity="1"/>
+        <rect x="378" y="5" width="8" height="195" rx="4" fill="#fa2d48" opacity="1"/>
+        <rect x="390" y="25" width="8" height="175" rx="4" fill="#fa2d48" opacity="1"/>
+        <rect x="402" y="15" width="8" height="185" rx="4" fill="#ff6b35" opacity="1"/>
+        <rect x="414" y="5" width="8" height="195" rx="4" fill="#fa2d48" opacity="1"/>
+        <rect x="426" y="20" width="8" height="180" rx="4" fill="#fa2d48" opacity="1"/>
+        <rect x="438" y="10" width="8" height="190" rx="4" fill="#fa2d48" opacity="1"/>
+        <rect x="450" y="5" width="8" height="195" rx="4" fill="#ff6b35" opacity="1"/>
+        <!-- RIGHT side - fading -->
+        <rect x="462" y="70" width="6" height="130" rx="3" opacity="0.8"/>
+        <rect x="472" y="40" width="6" height="160" rx="3"/>
+        <rect x="482" y="20" width="6" height="180" rx="3"/>
+        <rect x="492" y="50" width="6" height="150" rx="3" opacity="0.9"/>
+        <rect x="502" y="80" width="6" height="120" rx="3" opacity="0.7"/>
+        <rect x="512" y="60" width="6" height="140" rx="3" opacity="0.8"/>
+        <rect x="522" y="40" width="6" height="160" rx="3"/>
+        <rect x="532" y="20" width="6" height="180" rx="3"/>
+        <rect x="542" y="50" width="6" height="150" rx="3" opacity="0.9"/>
+        <rect x="552" y="90" width="6" height="110" rx="3" opacity="0.7"/>
+        <rect x="562" y="110" width="6" height="90" rx="3" opacity="0.6"/>
+        <rect x="572" y="130" width="6" height="70" rx="3" opacity="0.5"/>
+        <rect x="582" y="150" width="6" height="50" rx="3" opacity="0.4"/>
+        <rect x="592" y="130" width="6" height="70" rx="3" opacity="0.5"/>
+        <rect x="602" y="110" width="6" height="90" rx="3" opacity="0.6"/>
+        <rect x="612" y="130" width="6" height="70" rx="3" opacity="0.5"/>
+        <rect x="622" y="150" width="6" height="50" rx="3" opacity="0.4"/>
+        <rect x="632" y="160" width="6" height="40" rx="3" opacity="0.3"/>
+        <rect x="642" y="150" width="6" height="50" rx="3" opacity="0.4"/>
+        <rect x="652" y="160" width="6" height="40" rx="3" opacity="0.3"/>
+        <rect x="662" y="155" width="6" height="45" rx="3" opacity="0.3"/>
+        <rect x="672" y="162" width="6" height="38" rx="3" opacity="0.25"/>
+        <rect x="682" y="165" width="6" height="35" rx="3" opacity="0.2"/>
+        <rect x="692" y="168" width="6" height="32" rx="3" opacity="0.15"/>
+        <rect x="702" y="170" width="6" height="30" rx="3" opacity="0.1"/>
+        <rect x="712" y="172" width="6" height="28" rx="3" opacity="0.08"/>
+        <rect x="722" y="174" width="6" height="26" rx="3" opacity="0.05"/>
+        <rect x="732" y="176" width="6" height="24" rx="3" opacity="0.04"/>
+        <rect x="742" y="178" width="6" height="22" rx="3" opacity="0.03"/>
+        <rect x="752" y="180" width="6" height="20" rx="3" opacity="0.02"/>
+        <rect x="762" y="182" width="6" height="18" rx="3" opacity="0.02"/>
+        <rect x="772" y="184" width="6" height="16" rx="3" opacity="0.01"/>
+        <rect x="782" y="186" width="6" height="14" rx="3" opacity="0.01"/>
+        <rect x="792" y="188" width="6" height="12" rx="3" opacity="0.01"/>
+      </g>
+      <!-- Progress line -->
+      <line x1="462" y1="0" x2="462" y2="200" stroke="#fa2d48" stroke-width="2" stroke-dasharray="4 4" opacity="0.4"/>
+    </svg>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features" id="features">
+  <div class="reveal">
+    <div class="section-tag">Возможности</div>
+    <h2 class="section-title">Всё, что нужно<br>для музыки</h2>
+  </div>
+
+  <div class="features-grid reveal">
+    <div class="feature-card">
+      <svg class="feature-icon" viewBox="0 0 48 48" fill="none">
+        <circle cx="24" cy="24" r="20" stroke="#fa2d48" stroke-width="1.5" opacity="0.3"/>
+        <circle cx="24" cy="24" r="8" fill="#fa2d48" opacity="0.2"/>
+        <circle cx="24" cy="24" r="3" fill="#fa2d48"/>
+        <path d="M24 8 Q30 16 30 24 Q30 32 24 40" stroke="#fa2d48" stroke-width="1.5" fill="none"/>
+        <path d="M24 8 Q18 16 18 24 Q18 32 24 40" stroke="#fa2d48" stroke-width="1.5" fill="none"/>
+        <path d="M8 24 H15 M33 24 H40" stroke="#fa2d48" stroke-width="1.5"/>
+      </svg>
+      <div class="feature-title">Умный плеер</div>
+      <div class="feature-desc">Плавное воспроизведение, красивая визуализация, управление очередью. Всё как на большой платформе.</div>
+    </div>
+    <div class="feature-card">
+      <svg class="feature-icon" viewBox="0 0 48 48" fill="none">
+        <rect x="8" y="10" width="32" height="28" rx="6" stroke="#fa2d48" stroke-width="1.5" opacity="0.4"/>
+        <circle cx="24" cy="24" r="6" fill="#fa2d48" opacity="0.3"/>
+        <circle cx="24" cy="24" r="2.5" fill="#fa2d48"/>
+        <path d="M21.5 2L2 9.5l7.5 3L18 7l-5.5 8.5 3 7.5L21.5 2z" transform="translate(14 28) scale(0.5)" fill="#fa2d48"/>
+        <path d="M14 28 L24 18 L34 28" stroke="#fa2d48" stroke-width="1.5" fill="none"/>
+      </svg>
+      <div class="feature-title">Загрузка через Telegram</div>
+      <div class="feature-desc">Отправь MP3 в бота — трек сразу появится на платформе и в твоей коллекции. Просто и быстро.</div>
+    </div>
+    <div class="feature-card">
+      <svg class="feature-icon" viewBox="0 0 48 48" fill="none">
+        <path d="M24 6 L28 17 L40 17 L30 24 L34 36 L24 29 L14 36 L18 24 L8 17 L20 17 Z" stroke="#fa2d48" stroke-width="1.5" fill="#fa2d48" opacity="0.2"/>
+        <circle cx="24" cy="24" r="3" fill="#fa2d48"/>
+        <path d="M10 40 Q24 30 38 40" stroke="#fa2d48" stroke-width="1.5" fill="none" opacity="0.4"/>
+      </svg>
+      <div class="feature-title">Рекомендации по вкусу</div>
+      <div class="feature-desc">Система анализирует что ты слушаешь, определяет жанры и предлагает треки которые тебе понравятся.</div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-it-works" id="how">
+  <div class="how-inner">
+    <div class="reveal">
+      <div class="section-tag">Как работает</div>
+      <h2 class="section-title">Начать за 4 шага</h2>
+    </div>
+    <div class="steps reveal">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-title">Telegram Bot</div>
+        <div class="step-desc">Напиши /start боту @LatexPlayBot — он выдаст уникальный код</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-title">Связать аккаунт</div>
+        <div class="step-desc">Введи код на сайте, твой Telegram-профиль привяжется к LatexPlay</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-title">Загрузи музыку</div>
+        <div class="step-desc">Отправь MP3 файлы боту — они автоматически появятся на платформе</div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-title">Слушай и делись</div>
+        <div class="step-desc">Открой плеер, ищи треки, получай рекомендации по своему вкусу</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="cta-inner reveal">
+    <h2 class="cta-title">Готов начать?</h2>
+    <p class="cta-sub">Тысячи треков ждут тебя. Подключайся через Telegram и начни слушать.</p>
+    <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
+      <a href="app.html" class="btn-primary">Открыть плеер</a>
+      <a href="https://t.me/LatexPlayBot" target="_blank" class="btn-secondary">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2L2 9.5l7.5 3L18 7l-5.5 8.5 3 7.5L21.5 2z"/></svg>
+        Открыть бота
+      </a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
+      <circle cx="16" cy="16" r="14" stroke="#fa2d48" stroke-width="1.5"/>
+      <circle cx="16" cy="16" r="4" fill="#fa2d48"/>
+    </svg>
+    LatexPlay © 2025
+  </div>
+  <div>Музыка объединяет</div>
+  <a href="admin.html" style="color:rgba(255,255,255,0.2);font-size:11px;text-decoration:none;">admin</a>
+</footer>
+
+<script>
+  // Cursor
+  const cursor = document.getElementById('cursor');
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+  });
+  document.querySelectorAll('a, button').forEach(el => {
+    el.addEventListener('mouseenter', () => cursor.classList.add('grow'));
+    el.addEventListener('mouseleave', () => cursor.classList.remove('grow'));
+  });
+
+  // Scroll reveal
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // Waveform animation
+  setInterval(() => {
+    document.querySelectorAll('.hero-visual rect').forEach((r, i) => {
+      if(i >= 32 && i <= 42) {
+        const h = Math.random() * 160 + 30;
+        r.setAttribute('height', h);
+        r.setAttribute('y', 200 - h);
+      }
+    });
+  }, 150);
+</script>
+</body>
+</html>
